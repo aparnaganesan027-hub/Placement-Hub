@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D – Placement Preparation & Progress Tracking Platform</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js CDN for visual analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ================= AUTH VIEW (LOGIN / REGISTER) ================= -->
+  <section id="authView" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-badge">D</div>
+        <h1>Placement Tracker</h1>
+        <p class="subtitle">Track DSA, Projects, Mock Interviews &amp; Progress</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">Login</button>
+        <button class="auth-tab" data-tab="register">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="auth-form">
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" placeholder="Enter password" required />
+            <button type="button" class="toggle-pw" data-target="loginPassword">Show</button>
+          </div>
+        </div>
+        <p id="loginError" class="error-msg"></p>
+        <button type="submit" class="btn btn-primary w-full">Login</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="auth-form hidden">
+        <div class="form-group">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" placeholder="Your full name" required />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password (min 6 chars)</label>
+          <div class="password-wrap">
+            <input type="password" id="regPassword" placeholder="Create password" required />
+            <button type="button" class="toggle-pw" data-target="regPassword">Show</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="regConfirm">Confirm Password</label>
+          <input type="password" id="regConfirm" placeholder="Confirm password" required />
+        </div>
+        <p id="regError" class="error-msg"></p>
+        <button type="submit" class="btn btn-primary w-full">Create Account</button>
+      </form>
+
+      <div class="auth-footer">
+        <button id="authThemeToggle" class="btn btn-ghost btn-sm">Toggle Theme</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN APP SHELL ================= -->
+  <div id="appView" class="app-layout hidden">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-badge sm">D</div>
+        <span>PlacementHub</span>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-btn active" data-page="dashboard">Dashboard</button>
+        <button class="nav-btn" data-page="profile">Student Profile</button>
+        <button class="nav-btn" data-page="dsa">DSA Tracker</button>
+        <button class="nav-btn" data-page="topics">Topic Progress</button>
+        <button class="nav-btn" data-page="projects">Projects &amp; Skills</button>
+        <button class="nav-btn" data-page="interviews">Mock Interviews</button>
+        <button class="nav-btn" data-page="aptitude">Aptitude Tracker</button>
+        <button class="nav-btn" data-page="goals">Personal Goals</button>
+        <button class="nav-btn" data-page="planner">Study Planner</button>
+        <button class="nav-btn" data-page="insights">Weak &amp; Strong Areas</button>
+        <button class="nav-btn" data-page="weekly">Weekly Reporter</button>
+        <button class="nav-btn" data-page="streaks">Streaks &amp; Badges</button>
+      </nav>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <h2 id="pageTitle">Dashboard</h2>
+        <div class="topbar-actions">
+          <span id="streakPill" class="pill">Streak: 0d</span>
+          <button id="themeToggle" class="btn btn-ghost btn-sm">Theme</button>
+          <button id="exportBtn" class="btn btn-outline btn-sm">Export JSON</button>
+          <label class="btn btn-outline btn-sm file-label">
+            Import JSON
+            <input type="file" id="importInput" accept=".json" hidden />
+          </label>
+          <button id="clearDataBtn" class="btn btn-danger btn-sm">Clear Data</button>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm">Logout</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="page-dashboard" class="page active">
+          <div class="kpi-grid">
+            <div class="kpi-card"><span>DSA Solved</span><h3 id="kpiDsa">0</h3></div>
+            <div class="kpi-card"><span>Avg Mock Score</span><h3 id="kpiMock">--</h3></div>
+            <div class="kpi-card"><span>Avg Aptitude</span><h3 id="kpiApt">--</h3></div>
+            <div class="kpi-card"><span>Goals Completed</span><h3 id="kpiGoals">0/0</h3></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Topic Mastery (%)</h3>
+              <canvas id="topicChart"></canvas>
+            </div>
+            <div class="card">
+              <h3>Mock Interview Scores</h3>
+              <canvas id="mockChart"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Aptitude Trend</h3>
+              <canvas id="aptChart"></canvas>
+            </div>
+            <div class="card">
+              <h3>Areas Requiring Improvement</h3>
+              <div id="dashWeakSummary" class="empty-state">Add DSA problems, mock interviews, or aptitude tests to see weak areas.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PROFILE -->
+        <section id="page-profile" class="page">
+          <div class="grid-2">
+            <form id="profileForm" class="card form-grid">
+              <h3>Edit Student Profile</h3>
+              <input type="text" id="profName" placeholder="Full Name" />
+              <input type="text" id="profCollege" placeholder="College Name" />
+              <input type="text" id="profDept" placeholder="Department / Degree" />
+              <input type="text" id="profCgpa" placeholder="CGPA" />
+              <input type="url" id="profGithub" placeholder="GitHub URL" />
+              <input type="url" id="profLinkedin" placeholder="LinkedIn URL" />
+              <button type="submit" class="btn btn-primary">Save Profile</button>
+            </form>
+            <div id="profilePreview" class="card"></div>
+          </div>
+        </section>
+
+        <!-- 3. DSA TRACKER -->
+        <section id="page-dsa" class="page">
+          <form id="dsaForm" class="card inline-form">
+            <input type="text" id="dsaTitle" placeholder="Problem Title" required />
+            <select id="dsaTopic">
+              <option>Arrays</option><option>Strings</option><option>Linked List</option>
+              <option>Stacks &amp; Queues</option><option>Trees</option><option>Graphs</option>
+              <option>DP</option><option>Sorting &amp; Searching</option>
+            </select>
+            <select id="dsaDiff">
+              <option>Easy</option><option>Medium</option><option>Hard</option>
+            </select>
+            <select id="dsaStatus">
+              <option value="Solved">Solved</option>
+              <option value="In Progress">In Progress</option>
+              <option value="To Do">To Do</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Add Problem</button>
+          </form>
+          <div class="card">
+            <table class="data-table">
+              <thead><tr><th>Title</th><th>Topic</th><th>Difficulty</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody id="dsaTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. TOPIC PROGRESS -->
+        <section id="page-topics" class="page">
+          <div class="card">
+            <h3>Topic-Wise Coding Progress</h3>
+            <div id="topicBars" class="bars-list"></div>
+          </div>
+        </section>
+
+        <!-- 5. PROJECTS & SKILLS -->
+        <section id="page-projects" class="page">
+          <div class="grid-2">
+            <div>
+              <form id="projForm" class="card form-grid">
+                <h3>Add Project</h3>
+                <input type="text" id="projName" placeholder="Project Name" required />
+                <input type="text" id="projTech" placeholder="Tech Stack (e.g. HTML, JS, Node)" required />
+                <input type="url" id="projLink" placeholder="Repo / Demo URL (optional)" />
+                <button type="submit" class="btn btn-primary">Add Project</button>
+              </form>
+              <div id="projList" class="card mt"></div>
+            </div>
+            <div>
+              <form id="skillForm" class="card form-grid">
+                <h3>Add Technical Skill</h3>
+                <input type="text" id="skillName" placeholder="Skill (e.g. C++, SQL, React)" required />
+                <label>Proficiency: <span id="skillVal">50</span>%</label>
+                <input type="range" id="skillLevel" min="0" max="100" value="50" />
+                <button type="submit" class="btn btn-primary">Add Skill</button>
+              </form>
+              <div id="skillList" class="card mt"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MOCK INTERVIEWS -->
+        <section id="page-interviews" class="page">
+          <form id="mockForm" class="card inline-form">
+            <input type="text" id="mockRound" placeholder="Round (e.g. Technical, HR)" required />
+            <input type="number" id="mockScore" min="0" max="100" placeholder="Score (0-100)" required />
+            <input type="text" id="mockFeedback" placeholder="Feedback notes" />
+            <button type="submit" class="btn btn-primary">Log Interview</button>
+          </form>
+          <div class="card">
+            <table class="data-table">
+              <thead><tr><th>Round</th><th>Score</th><th>Feedback</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody id="mockTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. APTITUDE TRACKER -->
+        <section id="page-aptitude" class="page">
+          <form id="aptForm" class="card inline-form">
+            <select id="aptCat">
+              <option>Quantitative</option><option>Logical Reasoning</option><option>Verbal Ability</option>
+            </select>
+            <input type="number" id="aptScore" min="0" max="100" placeholder="Score %" required />
+            <button type="submit" class="btn btn-primary">Log Test</button>
+          </form>
+          <div class="card">
+            <table class="data-table">
+              <thead><tr><th>Category</th><th>Score %</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody id="aptTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 8. PERSONAL GOALS -->
+        <section id="page-goals" class="page">
+          <form id="goalForm" class="card inline-form">
+            <input type="text" id="goalTitle" placeholder="Goal description" required />
+            <input type="date" id="goalDate" required />
+            <button type="submit" class="btn btn-primary">Add Goal</button>
+          </form>
+          <div id="goalList" class="card"></div>
+        </section>
+
+        <!-- 9. STUDY PLANNER -->
+        <section id="page-planner" class="page">
+          <form id="planForm" class="card inline-form">
+            <input type="text" id="planTask" placeholder="Study task" required />
+            <input type="date" id="planDate" required />
+            <select id="planPriority">
+              <option>High</option><option>Medium</option><option>Low</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Schedule</button>
+          </form>
+          <div id="planList" class="card"></div>
+        </section>
+
+        <!-- 10. WEAK & STRONG AREA DEDUCTION -->
+        <section id="page-insights" class="page">
+          <div class="grid-3">
+            <div class="card"><h3>Strong Areas (&ge;75%)</h3><div id="strongList"></div></div>
+            <div class="card"><h3>Developing (40%-74%)</h3><div id="midList"></div></div>
+            <div class="card"><h3>Weak Areas (&lt;40%)</h3><div id="weakList"></div></div>
+          </div>
+        </section>
+
+        <!-- 11. WEEKLY REPORTER -->
+        <section id="page-weekly" class="page">
+          <div class="card">
+            <div class="between">
+              <h3 id="weekRangeTitle">Last 7 Days Report</h3>
+              <div>
+                <button id="downloadReportBtn" class="btn btn-primary btn-sm">Download .TXT Report</button>
+              </div>
+            </div>
+            <div class="kpi-grid mt">
+              <div class="kpi-card"><span>DSA Logged</span><h3 id="wkDsa">0</h3></div>
+              <div class="kpi-card"><span>Mocks Taken</span><h3 id="wkMock">0</h3></div>
+              <div class="kpi-card"><span>Aptitude Tests</span><h3 id="wkApt">0</h3></div>
+              <div class="kpi-card"><span>Tasks Done</span><h3 id="wkPlan">0</h3></div>
+            </div>
+            <canvas id="weeklyChart" class="mt"></canvas>
+          </div>
+        </section>
+
+        <!-- 12. STREAKS & BADGES -->
+        <section id="page-streaks" class="page">
+          <div class="kpi-grid">
+            <div class="kpi-card"><span>Current Streak</span><h3 id="curStreak">0 days</h3></div>
+            <div class="kpi-card"><span>Active Days (28d)</span><h3 id="activeDays">0</h3></div>
+          </div>
+          <div class="card mt">
+            <h3>28-Day Activity Heatmap</h3>
+            <div id="heatmapGrid" class="heatmap"></div>
+          </div>
+          <div class="card mt">
+            <h3>Badges</h3>
+            <div id="badgeGrid" class="badge-grid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
